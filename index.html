@@ -468,7 +468,16 @@ button{font:inherit;color:inherit;}
 #heroModalSelectedArea .wr{font-family:var(--f-ui);font-weight:800;font-size:18px;letter-spacing:.02em;flex-shrink:0;}
 #heroModalSelectedArea .sel-empty{font-family:var(--f-ui);font-weight:600;font-size:16px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-shadow:none;}
 .hm-body{padding:14px 20px 20px;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
-#heroModalRandom{width:100%;margin-bottom:14px;flex-shrink:0;}
+#heroModalRandom{width:100%;margin-bottom:10px;flex-shrink:0;}
+.hm-search{display:flex;align-items:center;gap:8px;flex-shrink:0;height:38px;margin-bottom:10px;padding:0 12px;border:1px solid var(--bronze-lo);background:linear-gradient(180deg,#101214,#16181b);box-shadow:inset 0 1px 3px rgba(0,0,0,.6);cursor:text;}
+.hm-search:focus-within{border-color:var(--bronze-hi);}
+.hm-search i{font-size:17px;color:var(--bronze-hi);}
+.hm-search input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:var(--parch);font-family:var(--f-ui);font-size:16px;font-weight:600;letter-spacing:.03em;}
+.hm-search input::placeholder{color:var(--muted);font-weight:500;}
+.hm-sec{grid-column:1 / -1;display:flex;align-items:center;gap:10px;margin:10px 0 2px;font-family:var(--f-display);font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--parch-dim);}
+.hm-sec::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--bronze),transparent);}
+.hm-empty{grid-column:1 / -1;padding:18px 4px;text-align:center;font-family:var(--f-ui);font-size:14px;color:var(--muted);}
+.hero-item.hm-hide,.hm-sec.hm-hide,.hm-empty.hm-hide{display:none;}
 #heroModalList{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;padding:2px;margin:-2px;}
 .hero-item{
   display:flex;align-items:center;gap:9px;padding:5px 8px 5px 5px;margin:0;cursor:pointer;min-width:0;text-align:left;color:var(--parch);
@@ -1146,6 +1155,8 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
       <li>MVP месяца: корона на карточке лидера, рейтинг в «Статистике команды», MVP в «Коллекции»; в начале месяца объявляется MVP прошлого</li>
       <li>Статистика засчитывает раунд только после ответа «Победа» или «Поражение»; бросок без боя ничего не добавляет</li>
       <li>Обязательное обновление: со старой версией в комнату не зайти, приложение предложит обновиться</li>
+      <li>Новые герои: Largo и Bex &amp; Bogg</li>
+      <li>Выбор героя: поиск по имени и список «Другие герои» — можно взять героя не из своей роли</li>
     </ul></div>
     <div class="cl-version"><div class="cl-version-title">v1.6</div><ul>
       <li>Эффекты дыма, огня и магии при ролле, раскрытии ролей и выборе героя</li>
@@ -1254,6 +1265,7 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
   <div class="hm-head"><div class="hm-art" id="heroModalArt"></div><div class="sel-cap"><div id="heroModalTitle"></div><div id="heroModalSelectedArea"></div></div></div>
   <div class="hm-body">
     <button class="undo-btn" id="heroModalRandom" onclick="randomHero()"><i class="ti ti-dice-3"></i> Случайный герой</button>
+    <label class="hm-search"><i class="ti ti-search"></i><input id="heroSearch" type="search" placeholder="Поиск героя" autocomplete="off" spellcheck="false" oninput="window.heroSearch(this.value)"></label>
     <div id="heroModalList"></div>
     <div class="hm-actions">
       <div class="roll-glow"><button class="roll-btn" id="heroModalConfirm" onclick="confirmHero()"><i class="ti ti-check"></i> Принять</button></div>
@@ -1451,18 +1463,20 @@ function _setRoundLabel(r){const el=document.getElementById('roundBadge');if(el)
 const RS={5:['Танк','Керри','Мидер','Суппорт','Фулл Суппорт'],4:['Танк','Керри','Мидер','Суппорт'],3:['Танк','Керри','Суппорт'],2:['Керри','Суппорт'],1:['Керри']};
 const ALL_ROLES=['Танк','Керри','Мидер','Суппорт','Фулл Суппорт'];
 const HERO_SLUG={
-  'Anti-Mage':'antimage','Centaur Warrunner':'centaur','Wraith King':'skeleton_king',
+  'Anti-Mage':'antimage','Bex & Bogg':'bex','Centaur Warrunner':'centaur','Wraith King':'skeleton_king',
   'Shadow Fiend':'nevermore','Lifestealer':'life_stealer',"Nature's Prophet":'furion',
   'Outworld Destroyer':'obsidian_destroyer','Treant Protector':'treant',
   'Vengeful Spirit':'vengefulspirit','Queen of Pain':'queenofpain','Io':'wisp',
   'Clockwerk':'rattletrap','Timbersaw':'shredder','Underlord':'abyssal_underlord',
   'Zeus':'zuus','Necrophos':'necrolyte','Magnus':'magnataur','Doom':'doom_bringer'
 };
-function heroSlug(n){if(HERO_SLUG[n])return HERO_SLUG[n];return n.toLowerCase().replace(/['''-]/g,'').replace(/ /g,'_');}
+// every hero in the game (OpenDota names): the picker lists the ones outside the role under «Другие герои»
+const ALL_HEROES={"Abaddon":"abaddon","Alchemist":"alchemist","Ancient Apparition":"ancient_apparition","Anti-Mage":"antimage","Arc Warden":"arc_warden","Axe":"axe","Bane":"bane","Batrider":"batrider","Beastmaster":"beastmaster","Bex & Bogg":"bex","Bloodseeker":"bloodseeker","Bounty Hunter":"bounty_hunter","Brewmaster":"brewmaster","Bristleback":"bristleback","Broodmother":"broodmother","Centaur Warrunner":"centaur","Chaos Knight":"chaos_knight","Chen":"chen","Clinkz":"clinkz","Clockwerk":"rattletrap","Crystal Maiden":"crystal_maiden","Dark Seer":"dark_seer","Dark Willow":"dark_willow","Dawnbreaker":"dawnbreaker","Dazzle":"dazzle","Death Prophet":"death_prophet","Disruptor":"disruptor","Doom":"doom_bringer","Dragon Knight":"dragon_knight","Drow Ranger":"drow_ranger","Earth Spirit":"earth_spirit","Earthshaker":"earthshaker","Elder Titan":"elder_titan","Ember Spirit":"ember_spirit","Enchantress":"enchantress","Enigma":"enigma","Faceless Void":"faceless_void","Grimstroke":"grimstroke","Gyrocopter":"gyrocopter","Hoodwink":"hoodwink","Huskar":"huskar","Invoker":"invoker","Io":"wisp","Jakiro":"jakiro","Juggernaut":"juggernaut","Keeper of the Light":"keeper_of_the_light","Kez":"kez","Kunkka":"kunkka","Largo":"largo","Legion Commander":"legion_commander","Leshrac":"leshrac","Lich":"lich","Lifestealer":"life_stealer","Lina":"lina","Lion":"lion","Lone Druid":"lone_druid","Luna":"luna","Lycan":"lycan","Magnus":"magnataur","Marci":"marci","Mars":"mars","Medusa":"medusa","Meepo":"meepo","Mirana":"mirana","Monkey King":"monkey_king","Morphling":"morphling","Muerta":"muerta","Naga Siren":"naga_siren","Nature's Prophet":"furion","Necrophos":"necrolyte","Night Stalker":"night_stalker","Nyx Assassin":"nyx_assassin","Ogre Magi":"ogre_magi","Omniknight":"omniknight","Oracle":"oracle","Outworld Destroyer":"obsidian_destroyer","Pangolier":"pangolier","Phantom Assassin":"phantom_assassin","Phantom Lancer":"phantom_lancer","Phoenix":"phoenix","Primal Beast":"primal_beast","Puck":"puck","Pudge":"pudge","Pugna":"pugna","Queen of Pain":"queenofpain","Razor":"razor","Riki":"riki","Ringmaster":"ringmaster","Rubick":"rubick","Sand King":"sand_king","Shadow Demon":"shadow_demon","Shadow Fiend":"nevermore","Shadow Shaman":"shadow_shaman","Silencer":"silencer","Skywrath Mage":"skywrath_mage","Slardar":"slardar","Slark":"slark","Snapfire":"snapfire","Sniper":"sniper","Spectre":"spectre","Spirit Breaker":"spirit_breaker","Storm Spirit":"storm_spirit","Sven":"sven","Techies":"techies","Templar Assassin":"templar_assassin","Terrorblade":"terrorblade","Tidehunter":"tidehunter","Timbersaw":"shredder","Tinker":"tinker","Tiny":"tiny","Treant Protector":"treant","Troll Warlord":"troll_warlord","Tusk":"tusk","Underlord":"abyssal_underlord","Undying":"undying","Ursa":"ursa","Vengeful Spirit":"vengefulspirit","Venomancer":"venomancer","Viper":"viper","Visage":"visage","Void Spirit":"void_spirit","Warlock":"warlock","Weaver":"weaver","Windranger":"windrunner","Winter Wyvern":"winter_wyvern","Witch Doctor":"witch_doctor","Wraith King":"skeleton_king","Zeus":"zuus"};
+function heroSlug(n){if(ALL_HEROES[n])return ALL_HEROES[n];if(HERO_SLUG[n])return HERO_SLUG[n];return n.toLowerCase().replace(/['''-]/g,'').replace(/ /g,'_');}
 function heroImg(n){return 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/icons/'+heroSlug(n)+'.png';}
 function heroWide(n){return 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/'+heroSlug(n)+'.png';}
 // ── Turbo hero stats (OpenDota, cached 7 days) ──────────────────────────────
-const _HS_KEY='scorpions_hero_stats_v2',_HS_TTL=7*24*3600*1000;
+const _HS_KEY='scorpions_hero_stats_v3',_HS_TTL=7*24*3600*1000;
 let _heroStats=null;
 function _loadHeroStats(){
   try{
@@ -1490,11 +1504,11 @@ function _wrBadge(heroName){return _wrTag(heroName).replace('class="hi-wr ','cla
 _loadHeroStats();
 // ────────────────────────────────────────────────────────────────────────────
 const ROLE_HEROES={
-  'Танк':['Axe','Tidehunter','Centaur Warrunner','Mars','Primal Beast','Spirit Breaker','Doom','Night Stalker','Underlord','Brewmaster','Bristleback','Kunkka','Clockwerk','Tusk','Lycan','Beastmaster','Timbersaw','Tiny','Alchemist','Magnus','Wraith King','Dragon Knight','Undying','Sand King'],
+  'Танк':['Axe','Tidehunter','Centaur Warrunner','Mars','Primal Beast','Spirit Breaker','Doom','Night Stalker','Underlord','Brewmaster','Bristleback','Kunkka','Clockwerk','Tusk','Lycan','Beastmaster','Timbersaw','Tiny','Alchemist','Magnus','Wraith King','Dragon Knight','Undying','Sand King','Bex & Bogg'],
   'Керри':['Anti-Mage','Juggernaut','Phantom Assassin','Spectre','Morphling','Terrorblade','Faceless Void','Medusa','Gyrocopter','Luna','Drow Ranger','Slark','Phantom Lancer','Troll Warlord','Ursa','Weaver','Razor','Clinkz','Shadow Fiend','Sniper','Viper','Lifestealer','Chaos Knight','Legion Commander','Elder Titan','Naga Siren','Lone Druid','Broodmother','Meepo','Monkey King','Bloodseeker','Ember Spirit','Templar Assassin','Hoodwink','Kez','Muerta'],
   'Мидер':['Invoker','Storm Spirit','Queen of Pain','Puck','Lina','Shadow Fiend','Outworld Destroyer','Death Prophet','Tinker','Ember Spirit','Dragon Knight','Templar Assassin','Void Spirit','Arc Warden','Zeus','Skywrath Mage','Leshrac','Necrophos','Pugna','Silencer','Huskar','Batrider','Mirana','Viper','Sniper','Timbersaw','Alchemist','Kunkka','Razor','Morphling','Slardar'],
-  'Суппорт':['Bounty Hunter','Vengeful Spirit','Ogre Magi','Disruptor','Rubick','Nyx Assassin','Hoodwink','Earth Spirit','Marci','Tusk','Pangolier','Grimstroke','Bane','Skywrath Mage','Oracle','Dark Willow','Snapfire','Dawnbreaker','Phoenix','Winter Wyvern','Batrider','Nature\'s Prophet','Mirana','Jakiro','Witch Doctor','Ancient Apparition','Lion','Shadow Shaman','Lich','Lina','Enchantress','Chen','Venomancer','Dark Seer','Earthshaker','Elder Titan'],
-  'Фулл Суппорт':['Crystal Maiden','Lich','Jakiro','Witch Doctor','Ancient Apparition','Dazzle','Chen','Enchantress','Keeper of the Light','Warlock','Shadow Demon','Winter Wyvern','Omniknight','Io','Undying','Treant Protector','Abaddon','Ringmaster','Sand King','Elder Titan','Disruptor','Lion','Shadow Shaman','Rubick','Oracle','Dark Willow','Grimstroke','Bane','Snapfire','Venomancer']
+  'Суппорт':['Bounty Hunter','Vengeful Spirit','Ogre Magi','Disruptor','Rubick','Nyx Assassin','Hoodwink','Earth Spirit','Marci','Tusk','Pangolier','Grimstroke','Bane','Skywrath Mage','Oracle','Dark Willow','Snapfire','Dawnbreaker','Phoenix','Winter Wyvern','Batrider','Nature\'s Prophet','Mirana','Jakiro','Witch Doctor','Ancient Apparition','Lion','Shadow Shaman','Lich','Lina','Enchantress','Chen','Venomancer','Dark Seer','Earthshaker','Elder Titan','Largo','Bex & Bogg'],
+  'Фулл Суппорт':['Crystal Maiden','Lich','Jakiro','Witch Doctor','Ancient Apparition','Dazzle','Chen','Enchantress','Keeper of the Light','Warlock','Shadow Demon','Winter Wyvern','Omniknight','Io','Undying','Treant Protector','Abaddon','Ringmaster','Sand King','Elder Titan','Disruptor','Lion','Shadow Shaman','Rubick','Oracle','Dark Willow','Grimstroke','Bane','Snapfire','Venomancer','Largo']
 };
 // Role tint for the card frame / portrait niche (applied as --rc, see _setCardRole)
 const ROLE_CARD_BG={'Танк':'#6f9fd0','Керри':'#eba53a','Мидер':'#b07cf0','Суппорт':'#5fd1b0','Фулл Суппорт':'#2a9a80'};
@@ -2248,7 +2262,17 @@ function updateHeroSelected(pi,hero,isRandom,silent){
 }
 window.selectHero=function(pi,hero,isRandom){if(hero){heroSelections[pi]=hero;heroRandomFlags[pi]=!!isRandom;updateHeroSelected(pi,hero,!!isRandom);if(!_suppressPickSound){if(isRandom)_announce('random',{then:function(){_playHeroPickSound(hero);}});else _playHeroPickSound(hero);}if(_room&&_roomRef)_roomRef.child('heroData/'+pi).set({h:hero,r:!!isRandom});}else{delete heroSelections[pi];delete heroRandomFlags[pi];updateHeroSelected(pi,null,false);if(_room&&_roomRef)_roomRef.child('heroData/'+pi).remove();}_statsOpenSync();};
 window.randomHero=function(){if(_currentHintPi<0)return;const h=document.getElementById('hint-'+_currentHintPi);if(!h)return;const hls=ROLE_HEROES[h.dataset.role]||[];if(!hls.length)return;const taken=new Set(Object.entries(heroSelections).filter(function(e){return String(e[0])!==String(_currentHintPi);}).map(function(e){return e[1];}));const avail=hls.filter(function(x){return!taken.has(x);});if(!avail.length)return;const hero=avail[Math.floor(Math.random()*avail.length)];window.selectHero(_currentHintPi,hero,true);closeHeroModal();};
-function _setPending(hero){_pendingHero=hero;_renderModalSel(hero);document.querySelectorAll('#heroModalList .hero-item').forEach(function(b){b.classList.toggle('selected',b.dataset.hero===hero);});}window.toggleHint=function(pi){if(_myPlayerIdx>=0&&_myPlayerIdx!==pi&&!(_isHost&&!!_offlinePresentData[pi]))return;const h=document.getElementById('hint-'+pi);if(!h)return;const role=h.dataset.role;if(!role)return;_currentHintPi=pi;const heroes=ROLE_HEROES[role]||[];const committed=heroSelections[pi]||null;_pendingHero=committed;document.getElementById('heroModalTitle').innerHTML=_esc(getPlayerName(pi))+' — <b style="color:'+((RI[role]&&RI[role].text)||'var(--gold)')+'">'+role+'</b>';_renderModalSel(committed);const list=document.getElementById('heroModalList');const rec=_pGames(_stats,pi).heroes;list.innerHTML=heroes.map(function(hn){const esc=hn.replace(/&/g,'&amp;').replace(/"/g,'&quot;');const tg=_wrTag(hn)+_heroRec(rec,hn);return '<button class="hero-item'+(hn===committed?' selected':'')+'" data-pi="'+pi+'" data-hero="'+esc+'"><img src="'+heroImg(hn)+'" alt="" loading="lazy" onload="this.style.opacity=1" onerror="this.remove()"><span class="hi-text"><span class="hi-name">'+hn+'</span>'+(tg?'<span class="hi-tags">'+tg+'</span>':'')+'</span></button>';}).join('');document.getElementById('heroModal').classList.add('open');_fbSetPicking(pi,true);};
+// picker search: by hero name, spaces / apostrophes / dashes ignored; the «Другие герои» header hides when none of them match
+const _hsNorm=function(x){return String(x||'').toLowerCase().replace(/[\s'’\-&.]/g,'');};
+window.heroSearch=function(q){const n=_hsNorm(q),list=document.getElementById('heroModalList');if(!list)return;let roleVis=0,othVis=0,past=false;
+  Array.prototype.forEach.call(list.children,function(el){if(el.id==='hmOthers'){past=true;return;}if(!el.classList.contains('hero-item'))return;
+    const ok=!n||_hsNorm(el.dataset.hero).indexOf(n)>=0;el.classList.toggle('hm-hide',!ok);if(ok){if(past)othVis++;else roleVis++;}});
+  const oh=document.getElementById('hmOthers');if(oh)oh.classList.toggle('hm-hide',!othVis);
+  const em=document.getElementById('hmEmpty');if(em)em.classList.toggle('hm-hide',roleVis+othVis>0);list.scrollTop=0;};
+function _setPending(hero){_pendingHero=hero;_renderModalSel(hero);document.querySelectorAll('#heroModalList .hero-item').forEach(function(b){b.classList.toggle('selected',b.dataset.hero===hero);});}window.toggleHint=function(pi){if(_myPlayerIdx>=0&&_myPlayerIdx!==pi&&!(_isHost&&!!_offlinePresentData[pi]))return;const h=document.getElementById('hint-'+pi);if(!h)return;const role=h.dataset.role;if(!role)return;_currentHintPi=pi;const heroes=ROLE_HEROES[role]||[];const committed=heroSelections[pi]||null;_pendingHero=committed;document.getElementById('heroModalTitle').innerHTML=_esc(getPlayerName(pi))+' — <b style="color:'+((RI[role]&&RI[role].text)||'var(--gold)')+'">'+role+'</b>';_renderModalSel(committed);const list=document.getElementById('heroModalList');const rec=_pGames(_stats,pi).heroes;const item=function(hn){const esc=hn.replace(/&/g,'&amp;').replace(/"/g,'&quot;');const tg=_wrTag(hn)+_heroRec(rec,hn);return '<button class="hero-item'+(hn===committed?' selected':'')+'" data-pi="'+pi+'" data-hero="'+esc+'"><img src="'+heroImg(hn)+'" alt="" loading="lazy" onload="this.style.opacity=1" onerror="this.remove()"><span class="hi-text"><span class="hi-name">'+_esc(hn)+'</span>'+(tg?'<span class="hi-tags">'+tg+'</span>':'')+'</span></button>';};
+  const others=Object.keys(ALL_HEROES).filter(function(hn){return heroes.indexOf(hn)<0;}).sort(function(a,b){return a.localeCompare(b);});
+  list.innerHTML=heroes.map(item).join('')+(others.length?'<div class="hm-sec" id="hmOthers">Другие герои</div>'+others.map(item).join(''):'')+'<div class="hm-empty hm-hide" id="hmEmpty">Ничего не найдено</div>';
+  const si=document.getElementById('heroSearch');if(si)si.value='';list.scrollTop=0;document.getElementById('heroModal').classList.add('open');_fbSetPicking(pi,true);};
 document.addEventListener('click',function(e){const btn=e.target.closest('.hero-item');if(btn){_setPending(btn.dataset.hero);}});
 document.getElementById('heroModal').addEventListener('click',function(e){if(!document.getElementById('heroModalBox').contains(e.target))closeHeroModal();});
 window.randomAllHeroes=function(){
@@ -2306,7 +2330,7 @@ function _pad2(n){return (n<10?'0':'')+n;}
 function _monthKey(ts){const d=new Date(ts-6*3600*1000);return d.getFullYear()+'-'+_pad2(d.getMonth()+1);}
 // an evening runs 06:00 .. 06:00 local time (a game at 01:30 belongs to the evening before)
 function _eveKey(ts){const d=new Date(ts-6*3600*1000);return d.getFullYear()+'-'+_pad2(d.getMonth()+1)+'-'+_pad2(d.getDate());}
-const _HERO_BY_SLUG={};Object.keys(ROLE_HEROES).forEach(function(r){ROLE_HEROES[r].forEach(function(h){_HERO_BY_SLUG[heroSlug(h)]=h;});});
+const _HERO_BY_SLUG={};Object.keys(ALL_HEROES).forEach(function(h){_HERO_BY_SLUG[ALL_HEROES[h]]=h;});
 function _heroWr(h){if(!_heroStats||!h)return null;const s=_heroStats[heroSlug(h)];return s&&typeof s.wr==='number'?s.wr:null;}
 // the open round's final heroes {playerIdx:{h,r,wr?}} (wr = turbo WR known right now; missing when stats are not loaded)
 function _heroCommitList(){const out={};Object.keys(heroSelections).forEach(function(k){const h=heroSelections[k],i=+k;if(!h||!(i>=0&&i<PLAYERS.length))return;
