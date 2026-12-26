@@ -1156,6 +1156,7 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
       <li>Статистика засчитывает раунд только после ответа «Победа» или «Поражение»; бросок без боя ничего не добавляет</li>
       <li>Обязательное обновление: со старой версией в комнату не зайти, приложение предложит обновиться</li>
       <li>Новые герои: Largo и Bex &amp; Bogg</li>
+      <li>Анти-стрик умнее: реже выпадает роль, что была два раунда назад («Суппорт → Мидер → Суппорт»), и реже тот же старт, что в прошлый вечер</li>
       <li>Выбор героя: поиск по имени и список «Другие герои» — можно взять героя не из своей роли</li>
     </ul></div>
     <div class="cl-version"><div class="cl-version-title">v1.6</div><ul>
@@ -1526,20 +1527,24 @@ function _roleKey(r){return(r==='Суппорт'||r==='Фулл Суппорт')
 // one gets weight exactly 0, so an avoidable repeat is never chosen; the balance term only tilts the odds.
 // BAL_T=3 (simulated, design_mockups/_v16/fix/simabs.txt): with 25 % absences the draw is about as concentrated as the
 // plain anti-streak alone (small role sets have few streak-free permutations anyway), full team ~19 candidates per roll
-const STREAK_PEN=1000,BAL_K=1,BAL_T=3,BAL_CAP=2.5;
+// echo (soft, v1.7): the family a player had TWO played rounds ago (+ECHO_PEN), and on the first roll of a new evening the
+// family of their first role last evening (+EVE_PEN), so "Суппорт -> Мидер -> Суппорт" ping-pong and "same start every
+// evening" get rarer without being forbidden (with BAL_T=3: one hit = x0.37, the evening hit = x0.51)
+const STREAK_PEN=1000,BAL_K=1,BAL_T=3,BAL_CAP=2.5,ECHO_PEN=3,EVE_PEN=2;
 function _perms(arr){const out=[],a=arr.slice(),seen={};(function rec(k){if(k===a.length){const key=a.join('|');if(!seen[key]){seen[key]=1;out.push(a.slice());}return;}for(let i=k;i<a.length;i++){[a[k],a[i]]=[a[i],a[k]];rec(k+1);[a[k],a[i]]=[a[i],a[k]];}})(0);return out;}
 // pIdxs: player indices; roles: role names; prevAsg: {playerIdx: previous role}; famOf(pi) -> {tank,carry,mid,sup,n}
-function _roleWeights(pIdxs,roles,prevAsg,famOf,T){
+function _roleWeights(pIdxs,roles,prevAsg,famOf,T,echo){
   const F=pIdxs.map(famOf),cands=_perms(roles);let best=Infinity;
   let bestV=Infinity;
   const vs=[],sc=cands.map(function(c){let v=0,imb=0;pIdxs.forEach(function(pi,ii){const r=c[ii],pr=prevAsg&&prevAsg[pi];if(pr&&_roleKey(pr)===_roleKey(r))v++;
-    const f=_fam(ROLE_CODE[r]),sh=FAM_SHARE[f],ex=F[ii].e?F[ii].e[f]:sh*F[ii].n;imb+=Math.max(-BAL_CAP,Math.min(BAL_CAP,(F[ii][f]-ex)/(sh*5)));});
+    const f=_fam(ROLE_CODE[r]),sh=FAM_SHARE[f],ex=F[ii].e?F[ii].e[f]:sh*F[ii].n;imb+=Math.max(-BAL_CAP,Math.min(BAL_CAP,(F[ii][f]-ex)/(sh*5)));
+    if(echo&&echo[pi]&&echo[pi][f])imb+=echo[pi][f];});
     vs.push(v);if(v<bestV)bestV=v;const s=STREAK_PEN*v+BAL_K*imb;if(s<best)best=s;return s;});
   return {cands:cands,w:sc.map(function(s,k){return vs[k]>bestV?0:Math.exp(-(s-best)/(T||BAL_T));})};
 }
-function _pickRoles(pIdxs,roles,prevAsg,famOf,rnd,T){
+function _pickRoles(pIdxs,roles,prevAsg,famOf,rnd,T,echo){
   rnd=rnd||Math.random;
-  const R=_roleWeights(pIdxs,roles,prevAsg,famOf,T),cands=R.cands,w=R.w,tot=w.reduce(function(a,b){return a+b;},0);
+  const R=_roleWeights(pIdxs,roles,prevAsg,famOf,T,echo),cands=R.cands,w=R.w,tot=w.reduce(function(a,b){return a+b;},0);
   let x=rnd()*tot;for(let k=0;k<cands.length;k++){x-=w[k];if(x<=0&&w[k]>0)return cands[k];}
   for(let k=cands.length-1;k>=0;k--)if(w[k]>0)return cands[k];return cands[0];
 }
@@ -1553,13 +1558,21 @@ function _lastPlayed(){for(let k=history.length-1;k>=0;k--)if(history[k].r!=='X'
 function _lastLoggedAsg(S){const g=(S&&S.g)||{};let be=null,bid=null;
   Object.keys(g).forEach(function(id){const e=g[id];if(!e||!e.a)return;if(!be||(e.ts||0)>(be.ts||0)||((e.ts||0)===(be.ts||0)&&id>bid)){be=e;bid=id;}});
   return be?be.a:null;}
+// echo penalties {playerIdx: {family: pen}} from the battle log (played rounds only: voided ones are not in it)
+function _echoPen(St,pIdxs,now){const g=(St&&St.g)||{},E=Object.keys(g).map(function(k){return g[k];}).filter(function(e){return e&&e.a;})
+    .sort(function(a,b){return (a.ts||0)-(b.ts||0);}),out={};
+  const add=function(e,pen){pIdxs.forEach(function(pi){const c=e.a[pi];if(!c)return;const f=_fam(c),o=out[pi]||(out[pi]={});o[f]=(o[f]||0)+pen;});};
+  if(E.length>=2)add(E[E.length-2],ECHO_PEN);
+  const ek=_eveKey(now||Date.now());
+  if(E.length&&!E.some(function(e){return e.e===ek;})){const pe=E[E.length-1].e;for(let k=0;k<E.length;k++)if(E[k].e===pe){add(E[k],EVE_PEN);break;}}
+  return out;}
 function smartShuffle(players,roles,pIdxs,S){
   if(!pIdxs)pIdxs=players.map(function(p){return PLAYERS.indexOf(p);});
   const lp=_lastPlayed(),prev=lp?lp.assignment:null,prevAsg={},St=S||_stats;
   if(prev)pIdxs.forEach(function(pi){const r=prev[PLAYERS[pi].name];if(r)prevAsg[pi]=r;});
   else{const ga=_lastLoggedAsg(St);if(ga)pIdxs.forEach(function(pi){const c=ga[pi];if(c&&CODE_ROLE[c])prevAsg[pi]=CODE_ROLE[c];});}
   const mk=_monthKey(Date.now());
-  return _pickRoles(pIdxs,roles,prevAsg,function(pi){return _seasonFam(St,pi,mk);});
+  return _pickRoles(pIdxs,roles,prevAsg,function(pi){return _seasonFam(St,pi,mk);},null,null,_echoPen(St,pIdxs));
 }
 function updateRolesInfo(){
   if(presence.filter(Boolean).length<1){document.getElementById('rolesInfo').innerHTML='';return;}
@@ -2897,7 +2910,7 @@ function _annNext(){
 // undo / reset / a new roll: nothing queued for the old state may still speak
 function _annCancel(){_annGen++;_annQ=[];if(_annCur){const c=_annCur;_annCur=null;try{c.s.onended=null;c.s.stop();}catch(e){}c.rel();}}
 
-if(window.__SCORP_TEST)window.__T={pickRoles:_pickRoles,roleWeights:_roleWeights,perms:_perms,statsNext:_statsNext,delta:_delta,applyPatch:_applyPatch,seasonFam:_seasonFam,
+if(window.__SCORP_TEST)window.__T={pickRoles:_pickRoles,roleWeights:_roleWeights,echoPen:_echoPen,perms:_perms,statsNext:_statsNext,delta:_delta,applyPatch:_applyPatch,seasonFam:_seasonFam,
   monthKey:_monthKey,eveKey:_eveKey,ROLE_CODE:ROLE_CODE,RS:RS,ACH:ACH,roleKey:_roleKey,fam:_fam,announce:_announce,
   heroSlug:heroSlug,heroWr:_heroWr,ROLE_HEROES:ROLE_HEROES,legacyAlias:_legacyAlias,migrate:_migrateAssignment,statsNorm:_statsNorm,
   revealBusy:function(){return _revealBusy;},pending:function(){return _pendingResult();},resOpen:function(){return _resIsOpen();},
