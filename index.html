@@ -61,11 +61,15 @@ button{font:inherit;color:inherit;}
 .tip-eb span{color:var(--parch-dim);font-weight:700;}
 .tip-tx{font-family:var(--f-ui);font-weight:600;font-size:21px;line-height:1.3;color:var(--parch);}
 .tip-tx b{color:var(--gold-hi);font-weight:700;}
-.tip-next{flex-shrink:0;align-self:stretch;width:44px;margin:-6px -4px -6px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;
+.tip-nav{flex-shrink:0;align-self:stretch;width:44px;margin:-6px -4px -6px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;
   border:1px solid var(--bronze-lo);background:linear-gradient(180deg,#1d1f22,#141518);color:var(--gold);font-size:22px;transition:border-color .15s,color .15s;}
-.tip-next:hover,.tip-next:focus-visible{border-color:var(--gold);color:var(--gold-hi);outline:none;}
+.tip-prev{margin:-6px 0 -6px -4px;}
+.tip-nav:disabled{opacity:.3;cursor:default;}
+.tip-nav:hover:not(:disabled),.tip-nav:focus-visible{border-color:var(--gold);color:var(--gold-hi);outline:none;}
 .tip.tip-in{animation:tip-in .35s ease-out;}
 @keyframes tip-in{from{opacity:0;transform:translateX(10px);}to{opacity:1;transform:none;}}
+.tip.tip-back{animation:tip-back .35s ease-out;}
+@keyframes tip-back{from{opacity:0;transform:translateX(-10px);}to{opacity:1;transform:none;}}
 .logo-medallion{
   position:relative;width:156px;height:156px;border-radius:50%;padding:5px;flex-shrink:0;
   background:conic-gradient(from 200deg,var(--bronze-lo),var(--bronze-hi),var(--gold-hi) 18%,var(--bronze) 30%,var(--bronze-lo) 50%,var(--bronze-hi) 70%,var(--bronze-lo));
@@ -992,7 +996,8 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
   .tip-ico{width:46px;height:46px;}
   .tip-eb{font-size:10px;letter-spacing:.12em;margin-bottom:3px;}
   .tip-tx{font-size:13.5px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;}
-  .tip-next{width:34px;font-size:18px;margin:-2px -2px -2px 0;}
+  .tip-nav{width:30px;font-size:18px;margin:-2px -2px -2px 0;}
+  .tip-prev{margin:-2px 0 -2px -2px;}
   .wish{font-size:18px;line-height:1.08;}
   .wish.wish-long{font-size:15.5px;}
   .wish.wish-xlong{font-size:14px;}
@@ -1745,7 +1750,7 @@ function _showHeaderWish(){
 // from Valve's official ability / item notes of the current patch (i = icon key, n = ability / item name, t = html text).
 // After a roll the card shows an item tip; a hero pick (anyone's) switches it to that hero; › steps through the picked
 // heroes' tips, then items. It never changes on its own.
-let _tips=null,_tipsLoading=false,_tipFocus=null,_tipSeq=[],_tipPos=0,_tipItemPos=-1;
+let _tips=null,_tipsLoading=false,_tipFocus=null,_tipSeq=[],_tipPos=0,_tipItemPos=-1,_tipHist=[],_tipHi=-1;
 function _tipsLoad(cb){if(_tips){cb();return;}if(_tipsLoading){setTimeout(function(){_tipsLoad(cb);},200);return;}_tipsLoading=true;
   fetch('tips.json').then(function(r){return r.json();}).then(function(d){_tips=d||{h:{},it:[]};_tipsLoading=false;cb();})
     .catch(function(){_tips={h:{},it:[]};_tipsLoading=false;cb();});}
@@ -1755,12 +1760,14 @@ function _tipBuild(){const seq=[],seen={},add=function(h){if(!h)return;const sl=
   add(_tipFocus);Object.keys(heroSelections).forEach(function(k){add(heroSelections[k]);});
   _tipSeq=seq;_tipPos=0;}
 function _tipItem(){const it=(_tips&&_tips.it)||[];if(!it.length)return null;if(_tipItemPos<0)_tipItemPos=Math.floor(Math.random()*it.length);else _tipItemPos=(_tipItemPos+1)%it.length;return {t:it[_tipItemPos],h:null};}
-function _tipRender(x){const el=document.getElementById('wishText');if(!el)return;el.className='tipwrap';el.classList.remove('wish-long','wish-xlong');
+// show a NEW card (pushed onto the history); _tipDraw only draws
+function _tipRender(x){_tipHist=_tipHist.slice(0,_tipHi+1);_tipHist.push(x);if(_tipHist.length>50)_tipHist.shift();_tipHi=_tipHist.length-1;_tipDraw(x,1);}
+function _tipDraw(x,dir){const el=document.getElementById('wishText');if(!el)return;el.className='tipwrap';el.classList.remove('wish-long','wish-xlong');
   if(!x){el.innerHTML='';return;}
   const isItem=!x.h,t=x.t;
-  el.innerHTML='<div class="tip tip-in"><img class="tip-ico" src="'+_tipIcon(t,isItem)+'" alt="" onerror="this.style.visibility=\'hidden\'">'+
+  el.innerHTML='<div class="tip '+(dir<0?'tip-back':'tip-in')+'"><button class="tip-nav tip-prev" onclick="window.tipPrev(event)" title="Предыдущий совет" aria-label="Предыдущий совет"'+(_tipHi>0?'':' disabled')+'><i class="ti ti-chevron-left"></i></button><img class="tip-ico" src="'+_tipIcon(t,isItem)+'" alt=""'+(isItem?' onerror="this.style.visibility=\'hidden\'"':' data-fb="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/'+heroSlug(x.h)+'.png" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb=\'\';}else this.style.visibility=\'hidden\'"')+'>'+
     '<div class="tip-body"><div class="tip-eb">А вы знали? <span>· '+(isItem?'Предмет':_esc(x.h))+' · '+_esc(t.n)+'</span></div><div class="tip-tx">'+t.t+'</div></div>'+
-    '<button class="tip-next" onclick="window.tipNext(event)" title="Следующий совет" aria-label="Следующий совет"><i class="ti ti-chevron-right"></i></button></div>';}
+    '<button class="tip-nav tip-next" onclick="window.tipNext(event)" title="Следующий совет" aria-label="Следующий совет"><i class="ti ti-chevron-right"></i></button></div>';}
 // hero = show this hero's tips (a pick); undefined = after a roll: an item tip (or the picked heroes', e.g. on reload)
 function showWish(hero){
   if(!document.getElementById('wishText'))return;
@@ -1769,7 +1776,9 @@ function showWish(hero){
     _tipBuild();_tipRender(_tipSeq.length&&_tipFocus?_tipSeq[0]:(_tipSeq.length&&!_tipFocus&&Object.keys(heroSelections).length?_tipSeq[0]:_tipItem()));
     _showHeaderWish();_updateTeamWr();_updateTeamCC();});
 }
+window.tipPrev=function(ev){if(ev)ev.stopPropagation();if(_tipHi>0){_tipHi--;_tipDraw(_tipHist[_tipHi],-1);}};
 window.tipNext=function(ev){if(ev)ev.stopPropagation();if(!_tips)return;
+  if(_tipHi<_tipHist.length-1){_tipHi++;_tipDraw(_tipHist[_tipHi],1);return;}
   if(!_tipSeq.length)_tipBuild();
   if(_tipSeq.length&&_tipPos<_tipSeq.length-1){_tipPos++;_tipRender(_tipSeq[_tipPos]);return;}
   _tipPos=_tipSeq.length;_tipRender(_tipItem());if(_tipSeq.length)_tipPos=-1;};
