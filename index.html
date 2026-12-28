@@ -1767,7 +1767,13 @@ function _tipDraw(x,dir){const el=document.getElementById('wishText');if(!el)ret
   const isItem=!x.h,t=x.t;
   el.innerHTML='<div class="tip '+(dir<0?'tip-back':'tip-in')+'"><button class="tip-nav tip-prev" onclick="window.tipPrev(event)" title="Предыдущий совет" aria-label="Предыдущий совет"'+(_tipHi>0?'':' disabled')+'><i class="ti ti-chevron-left"></i></button><img class="tip-ico" src="'+_tipIcon(t,isItem)+'" alt=""'+(isItem?' onerror="this.style.visibility=\'hidden\'"':' data-fb="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/'+heroSlug(x.h)+'.png" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb=\'\';}else this.style.visibility=\'hidden\'"')+'>'+
     '<div class="tip-body"><div class="tip-eb">А вы знали? <span>· '+(isItem?'Предмет':_esc(x.h))+' · '+_esc(t.n)+'</span></div><div class="tip-tx">'+t.t+'</div></div>'+
-    '<button class="tip-nav tip-next" onclick="window.tipNext(event)" title="Следующий совет" aria-label="Следующий совет"><i class="ti ti-chevron-right"></i></button></div>';}
+    '<button class="tip-nav tip-next" onclick="window.tipNext(event)" title="Следующий совет" aria-label="Следующий совет"><i class="ti ti-chevron-right"></i></button></div>';
+  _tipFit(el);}
+// keep the card inside the header box (phone: 100px; a big system font in the APK scales the text): drop lines until it fits
+function _tipFit(el){const hz=document.getElementById('headerZone'),tip=el.querySelector('.tip'),tx=el.querySelector('.tip-tx');if(!hz||!tip||!tx)return;
+  const H=hz.clientHeight;let fs=parseFloat(getComputedStyle(tx).fontSize),min=fs*.8;
+  while(tip.offsetHeight>H&&fs>min){fs-=.5;tx.style.fontSize=fs+'px';}
+  for(let n=3;n>=1&&tip.offsetHeight>H;n--){tx.style.display='-webkit-box';tx.style.webkitBoxOrient='vertical';tx.style.overflow='hidden';tx.style.webkitLineClamp=String(n);}}
 // hero = show this hero's tips (a pick); undefined = after a roll: an item tip (or the picked heroes', e.g. on reload)
 function showWish(hero){
   if(!document.getElementById('wishText'))return;
