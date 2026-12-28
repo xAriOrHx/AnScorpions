@@ -1180,11 +1180,16 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
     </div>
   </div>
 </div>
-<div id="versionBar"><span id="versionLabel">v1.7</span><button id="changelogBtn" onclick="document.getElementById('changelogModal').classList.add('open')">changelog</button></div>
+<div id="versionBar"><span id="versionLabel">v1.8</span><button id="changelogBtn" onclick="document.getElementById('changelogModal').classList.add('open')">changelog</button></div>
 <div id="changelogModal" class="modal-veil" onclick="if(event.target===this)this.classList.remove('open')">
   <div id="changelogBox" class="frame-box">
     <h2>Changelog</h2>
     <div class="cl-list">
+    <div class="cl-version"><div class="cl-version-title">v1.8</div><ul>
+      <li>«А вы знали?»: все советы переписаны заново с английских описаний Valve (патч 7.42a) — понятнее, и их стало больше: 692 вместо 531</li>
+      <li>Советы можно листать и назад: стрелка ‹</li>
+      <li>На телефоне карточка совета больше не закрывает строку с WR и контролем команды</li>
+    </ul></div>
     <div class="cl-version"><div class="cl-version-title">v1.7</div><ul>
       <li>MVP: после победы хост выбирает MVP (при неполном составе можно «Никто из нас»)</li>
       <li>Золотые билеты: MVP получает билет (до 5, сгорают в конце месяца; хосту билеты не даются); билетом можно один раз перебросить роли раунда — все видят «Переброс!»</li>
@@ -1803,7 +1808,7 @@ let _offlinePresentData={};
 function _fbInit(){if(_fbApp)return;try{_fbApp=firebase.initializeApp(firebaseConfig);_fbDb=firebase.database();}catch(e){console.error('Firebase init failed',e);}_buildCheck();}
 // ---- force update: every build raises rooms/scorpions/minBuild to its own number; an older build sees a higher number
 // and is walled off (the site reloads past the cache, the APK downloads the new APK) ----
-const APP_BUILD=17,APK_URL='https://xariorhx.github.io/AnScorpions/Scorpions.apk';
+const APP_BUILD=18,APK_URL='https://xariorhx.github.io/AnScorpions/Scorpions.apk';
 let _buildOn=false;
 function _buildCheck(){if(_buildOn||!_fbDb)return;_buildOn=true;const ref=_fbDb.ref('rooms/scorpions/minBuild');
   ref.transaction(function(v){return (+v||0)<APP_BUILD?APP_BUILD:undefined;});
