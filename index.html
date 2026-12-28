@@ -49,6 +49,23 @@ button{font:inherit;color:inherit;}
 #wishArea{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(8px);transition:opacity .6s ease,transform .6s ease;pointer-events:none;padding:0 12px;}
 #headerZone.wish-on #logoArea{transform:scale(.96);filter:blur(5px);}
 #headerZone.wish-on #wishArea{transform:none;}
+/* «А вы знали?» tip card (v1.7): replaces the wish phrase in the header */
+#wishText.tipwrap{margin:0;width:100%;max-width:820px;pointer-events:auto;}
+.tip{display:flex;align-items:center;gap:18px;padding:16px 14px 16px 16px;text-align:left;position:relative;
+  background:linear-gradient(180deg,rgba(24,26,29,.93),rgba(14,15,17,.93));border:1px solid var(--bronze);box-shadow:inset 0 1px 0 rgba(255,226,160,.07),0 6px 18px rgba(0,0,0,.6);}
+.tip::before,.tip::after{content:'';position:absolute;width:10px;height:10px;border:1px solid var(--gold);}
+.tip::before{left:-1px;top:-1px;border-right:0;border-bottom:0;}.tip::after{right:-1px;bottom:-1px;border-left:0;border-top:0;}
+.tip-ico{width:72px;height:72px;flex-shrink:0;object-fit:cover;border:1px solid var(--bronze-hi);box-shadow:0 0 0 1px #000,0 3px 8px rgba(0,0,0,.7);background:#0c0d0f;}
+.tip-body{flex:1;min-width:0;}
+.tip-eb{font-family:var(--f-ui);font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tip-eb span{color:var(--parch-dim);font-weight:700;}
+.tip-tx{font-family:var(--f-ui);font-weight:600;font-size:21px;line-height:1.3;color:var(--parch);}
+.tip-tx b{color:var(--gold-hi);font-weight:700;}
+.tip-next{flex-shrink:0;align-self:stretch;width:44px;margin:-6px -4px -6px 0;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  border:1px solid var(--bronze-lo);background:linear-gradient(180deg,#1d1f22,#141518);color:var(--gold);font-size:22px;transition:border-color .15s,color .15s;}
+.tip-next:hover,.tip-next:focus-visible{border-color:var(--gold);color:var(--gold-hi);outline:none;}
+.tip.tip-in{animation:tip-in .35s ease-out;}
+@keyframes tip-in{from{opacity:0;transform:translateX(10px);}to{opacity:1;transform:none;}}
 .logo-medallion{
   position:relative;width:156px;height:156px;border-radius:50%;padding:5px;flex-shrink:0;
   background:conic-gradient(from 200deg,var(--bronze-lo),var(--bronze-hi),var(--gold-hi) 18%,var(--bronze) 30%,var(--bronze-lo) 50%,var(--bronze-hi) 70%,var(--bronze-lo));
@@ -476,6 +493,14 @@ button{font:inherit;color:inherit;}
 .hm-search input::placeholder{color:var(--muted);font-weight:500;}
 .hm-sec{grid-column:1 / -1;display:flex;align-items:center;gap:10px;margin:10px 0 2px;font-family:var(--f-display);font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--parch-dim);}
 .hm-sec::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--bronze),transparent);}
+.hm-tog{width:100%;margin:12px 0 4px;padding:10px 12px;cursor:pointer;border:1px solid var(--bronze);background:linear-gradient(180deg,#1d1f22,#141518);color:var(--gold);box-shadow:inset 0 1px 0 rgba(255,226,160,.08),0 2px 6px rgba(0,0,0,.5);font-size:14px;}
+.hm-tog::after{display:none;}
+.hm-tog i{font-size:18px;color:var(--bronze-hi);transition:transform .2s;}
+.hm-tog span{flex:1;text-align:left;}
+.hm-tog b{font-family:var(--f-ui);font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--parch-dim);padding:1px 8px;border:1px solid var(--bronze-lo);}
+.hm-tog.open i{transform:rotate(90deg);}
+.hm-tog:hover:not(:disabled){border-color:var(--gold);color:var(--gold-hi);}
+.hm-tog:disabled{cursor:default;}
 .hm-empty{grid-column:1 / -1;padding:18px 4px;text-align:center;font-family:var(--f-ui);font-size:14px;color:var(--muted);}
 .hero-item.hm-hide,.hm-sec.hm-hide,.hm-empty.hm-hide{display:none;}
 #heroModalList{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;flex:1 1 auto;min-height:0;overflow-y:auto;align-content:start;padding:2px;margin:-2px;}
@@ -963,6 +988,11 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
   #logo::after{inset:2px;}
   #logoArea .team-name{font-size:15px;letter-spacing:.07em;line-height:1.08;text-align:center;}
   #wishArea{padding:0 2px;}
+  .tip{gap:10px;padding:8px 6px 8px 8px;}
+  .tip-ico{width:46px;height:46px;}
+  .tip-eb{font-size:10px;letter-spacing:.12em;margin-bottom:3px;}
+  .tip-tx{font-size:13.5px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;}
+  .tip-next{width:34px;font-size:18px;margin:-2px -2px -2px 0;}
   .wish{font-size:18px;line-height:1.08;}
   .wish.wish-long{font-size:15.5px;}
   .wish.wish-xlong{font-size:14px;}
@@ -1157,7 +1187,8 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
       <li>Обязательное обновление: со старой версией в комнату не зайти, приложение предложит обновиться</li>
       <li>Новые герои: Largo и Bex &amp; Bogg</li>
       <li>Анти-стрик умнее: реже выпадает роль, что была два раунда назад («Суппорт → Мидер → Суппорт»), и реже тот же старт, что в прошлый вечер</li>
-      <li>Выбор героя: поиск по имени и список «Другие герои» — можно взять героя не из своей роли</li>
+      <li>Выбор героя: поиск по имени и список «Другие герои» — можно взять героя не из своей роли (по умолчанию свёрнут)</li>
+      <li>«А вы знали?» вместо напутствий: короткие неочевидные советы по выбранным героям и предметам из официальных данных патча 7.42a; стрелка › — следующий совет</li>
     </ul></div>
     <div class="cl-version"><div class="cl-version-title">v1.6</div><ul>
       <li>Эффекты дыма, огня и магии при ролле, раскрытии ролей и выборе героя</li>
@@ -1710,15 +1741,38 @@ function _showHeaderWish(){
   if(la)la.style.opacity='0';if(wa)wa.style.opacity='1';
   const hz=document.getElementById('headerZone');if(hz)hz.classList.add('wish-on');
 }
-function showWish(txt){
-  const el=document.getElementById('wishText');
-  if(!el)return;
-  if(txt===undefined){txt=computeWish(history.length?history[history.length-1].assignment:null);}
-  el.textContent=txt;
-  const _len=String(txt||'').length;el.classList.toggle('wish-long',_len>38&&_len<=64);el.classList.toggle('wish-xlong',_len>64);
-  _showHeaderWish();
-  _updateTeamWr();_updateTeamCC();
+// ---- «А вы знали?» tips (v1.7) in place of the wish phrase. tips.json = {h:{heroSlug:[{i,n,t}]}, it:[{i,n,t}]}, written
+// from Valve's official ability / item notes of the current patch (i = icon key, n = ability / item name, t = html text).
+// After a roll the card shows an item tip; a hero pick (anyone's) switches it to that hero; › steps through the picked
+// heroes' tips, then items. It never changes on its own.
+let _tips=null,_tipsLoading=false,_tipFocus=null,_tipSeq=[],_tipPos=0,_tipItemPos=-1;
+function _tipsLoad(cb){if(_tips){cb();return;}if(_tipsLoading){setTimeout(function(){_tipsLoad(cb);},200);return;}_tipsLoading=true;
+  fetch('tips.json').then(function(r){return r.json();}).then(function(d){_tips=d||{h:{},it:[]};_tipsLoading=false;cb();})
+    .catch(function(){_tips={h:{},it:[]};_tipsLoading=false;cb();});}
+function _tipIcon(t,isItem){return 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/'+(isItem?'items/':'abilities/')+t.i+'.png';}
+// the order › walks: the focused hero's tips, the other picked heroes' tips, then one item tip at a time
+function _tipBuild(){const seq=[],seen={},add=function(h){if(!h)return;const sl=heroSlug(h);if(seen[sl])return;seen[sl]=1;((_tips.h||{})[sl]||[]).forEach(function(t){seq.push({t:t,h:h});});};
+  add(_tipFocus);Object.keys(heroSelections).forEach(function(k){add(heroSelections[k]);});
+  _tipSeq=seq;_tipPos=0;}
+function _tipItem(){const it=(_tips&&_tips.it)||[];if(!it.length)return null;if(_tipItemPos<0)_tipItemPos=Math.floor(Math.random()*it.length);else _tipItemPos=(_tipItemPos+1)%it.length;return {t:it[_tipItemPos],h:null};}
+function _tipRender(x){const el=document.getElementById('wishText');if(!el)return;el.className='tipwrap';el.classList.remove('wish-long','wish-xlong');
+  if(!x){el.innerHTML='';return;}
+  const isItem=!x.h,t=x.t;
+  el.innerHTML='<div class="tip tip-in"><img class="tip-ico" src="'+_tipIcon(t,isItem)+'" alt="" onerror="this.style.visibility=\'hidden\'">'+
+    '<div class="tip-body"><div class="tip-eb">А вы знали? <span>· '+(isItem?'Предмет':_esc(x.h))+' · '+_esc(t.n)+'</span></div><div class="tip-tx">'+t.t+'</div></div>'+
+    '<button class="tip-next" onclick="window.tipNext(event)" title="Следующий совет" aria-label="Следующий совет"><i class="ti ti-chevron-right"></i></button></div>';}
+// hero = show this hero's tips (a pick); undefined = after a roll: an item tip (or the picked heroes', e.g. on reload)
+function showWish(hero){
+  if(!document.getElementById('wishText'))return;
+  _tipsLoad(function(){
+    if(hero!==undefined&&hero!==null&&typeof hero==='string'&&ALL_HEROES[hero])_tipFocus=hero;else _tipFocus=null;
+    _tipBuild();_tipRender(_tipSeq.length&&_tipFocus?_tipSeq[0]:(_tipSeq.length&&!_tipFocus&&Object.keys(heroSelections).length?_tipSeq[0]:_tipItem()));
+    _showHeaderWish();_updateTeamWr();_updateTeamCC();});
 }
+window.tipNext=function(ev){if(ev)ev.stopPropagation();if(!_tips)return;
+  if(!_tipSeq.length)_tipBuild();
+  if(_tipSeq.length&&_tipPos<_tipSeq.length-1){_tipPos++;_tipRender(_tipSeq[_tipPos]);return;}
+  _tipPos=_tipSeq.length;_tipRender(_tipItem());if(_tipSeq.length)_tipPos=-1;};
 // ============ FIREBASE MULTIPLAYER ============
 const firebaseConfig={apiKey:"AIzaSyB67jyDrqMi33_5m3AHMdcHI9XZz9liWL4",authDomain:"anscorpions-2c507.firebaseapp.com",databaseURL:"https://anscorpions-2c507-default-rtdb.europe-west1.firebasedatabase.app",projectId:"anscorpions-2c507",storageBucket:"anscorpions-2c507.firebasestorage.app",messagingSenderId:"398102907765",appId:"1:398102907765:web:ab644451ba1d554688a13c"};
 let _fbApp=null,_fbDb=null,_room=null,_isHost=false,_roomRef=null;
@@ -2271,21 +2325,30 @@ function updateHeroSelected(pi,hero,isRandom,silent){
   if(hero){const img='<img src="'+heroImg(hero)+'" alt="" onload="this.style.opacity=1" onerror="this.remove()">';el.innerHTML=img+'<span class="hn">'+hero+'</span>'+_wrBadge(hero);}else{el.innerHTML='';}
   _setCardHeroArt(pi,hero,isRandom);
   if(hero&&!silent){el.classList.remove('stamp');void el.offsetWidth;el.classList.add('stamp');playStamp();FX.heroPick(pi,!!isRandom);}
+  // a fresh pick turns the header's tip card to that hero (only once the card is up, i.e. after the reveal)
+  if(hero&&!silent){const hz=document.getElementById('headerZone');if(hz&&hz.classList.contains('wish-on'))showWish(hero);}
   _updateTeamWr();_updateTeamCC();
 }
 window.selectHero=function(pi,hero,isRandom){if(hero){heroSelections[pi]=hero;heroRandomFlags[pi]=!!isRandom;updateHeroSelected(pi,hero,!!isRandom);if(!_suppressPickSound){if(isRandom)_announce('random',{then:function(){_playHeroPickSound(hero);}});else _playHeroPickSound(hero);}if(_room&&_roomRef)_roomRef.child('heroData/'+pi).set({h:hero,r:!!isRandom});}else{delete heroSelections[pi];delete heroRandomFlags[pi];updateHeroSelected(pi,null,false);if(_room&&_roomRef)_roomRef.child('heroData/'+pi).remove();}_statsOpenSync();};
 window.randomHero=function(){if(_currentHintPi<0)return;const h=document.getElementById('hint-'+_currentHintPi);if(!h)return;const hls=ROLE_HEROES[h.dataset.role]||[];if(!hls.length)return;const taken=new Set(Object.entries(heroSelections).filter(function(e){return String(e[0])!==String(_currentHintPi);}).map(function(e){return e[1];}));const avail=hls.filter(function(x){return!taken.has(x);});if(!avail.length)return;const hero=avail[Math.floor(Math.random()*avail.length)];window.selectHero(_currentHintPi,hero,true);closeHeroModal();};
 // picker search: by hero name, spaces / apostrophes / dashes ignored; the «Другие герои» header hides when none of them match
 const _hsNorm=function(x){return String(x||'').toLowerCase().replace(/[\s'’\-&.]/g,'');};
-window.heroSearch=function(q){const n=_hsNorm(q),list=document.getElementById('heroModalList');if(!list)return;let roleVis=0,othVis=0,past=false;
+// «Другие герои» is collapsed by default (its header is the toggle); a search opens it to show the matches, and clearing
+// the search returns to the state the button set
+let _othersOpen=false;
+window.toggleOthers=function(){_othersOpen=!_othersOpen;const si=document.getElementById('heroSearch');window.heroSearch(si?si.value:'',true);};
+window.heroSearch=function(q,keepScroll){const n=_hsNorm(q),list=document.getElementById('heroModalList');if(!list)return;let roleVis=0,othVis=0,othMatch=0,past=false;
+  const open=!!n||_othersOpen;
   Array.prototype.forEach.call(list.children,function(el){if(el.id==='hmOthers'){past=true;return;}if(!el.classList.contains('hero-item'))return;
-    const ok=!n||_hsNorm(el.dataset.hero).indexOf(n)>=0;el.classList.toggle('hm-hide',!ok);if(ok){if(past)othVis++;else roleVis++;}});
-  const oh=document.getElementById('hmOthers');if(oh)oh.classList.toggle('hm-hide',!othVis);
-  const em=document.getElementById('hmEmpty');if(em)em.classList.toggle('hm-hide',roleVis+othVis>0);list.scrollTop=0;};
+    const ok=!n||_hsNorm(el.dataset.hero).indexOf(n)>=0;if(past&&ok)othMatch++;const vis=ok&&(!past||open);
+    el.classList.toggle('hm-hide',!vis);if(vis){if(past)othVis++;else roleVis++;}});
+  const oh=document.getElementById('hmOthers');if(oh){oh.classList.toggle('hm-hide',!!n&&!othMatch);oh.classList.toggle('open',open);oh.setAttribute('aria-expanded',open?'true':'false');
+    oh.disabled=!!n;const b=oh.querySelector('b');if(b)b.textContent=n?othMatch:oh.dataset.total||b.textContent;if(!oh.dataset.total&&!n&&b)oh.dataset.total=b.textContent;}
+  const em=document.getElementById('hmEmpty');if(em)em.classList.toggle('hm-hide',roleVis+othVis>0||(!n));if(!keepScroll)list.scrollTop=0;};
 function _setPending(hero){_pendingHero=hero;_renderModalSel(hero);document.querySelectorAll('#heroModalList .hero-item').forEach(function(b){b.classList.toggle('selected',b.dataset.hero===hero);});}window.toggleHint=function(pi){if(_myPlayerIdx>=0&&_myPlayerIdx!==pi&&!(_isHost&&!!_offlinePresentData[pi]))return;const h=document.getElementById('hint-'+pi);if(!h)return;const role=h.dataset.role;if(!role)return;_currentHintPi=pi;const heroes=ROLE_HEROES[role]||[];const committed=heroSelections[pi]||null;_pendingHero=committed;document.getElementById('heroModalTitle').innerHTML=_esc(getPlayerName(pi))+' — <b style="color:'+((RI[role]&&RI[role].text)||'var(--gold)')+'">'+role+'</b>';_renderModalSel(committed);const list=document.getElementById('heroModalList');const rec=_pGames(_stats,pi).heroes;const item=function(hn){const esc=hn.replace(/&/g,'&amp;').replace(/"/g,'&quot;');const tg=_wrTag(hn)+_heroRec(rec,hn);return '<button class="hero-item'+(hn===committed?' selected':'')+'" data-pi="'+pi+'" data-hero="'+esc+'"><img src="'+heroImg(hn)+'" alt="" loading="lazy" onload="this.style.opacity=1" onerror="this.remove()"><span class="hi-text"><span class="hi-name">'+_esc(hn)+'</span>'+(tg?'<span class="hi-tags">'+tg+'</span>':'')+'</span></button>';};
   const others=Object.keys(ALL_HEROES).filter(function(hn){return heroes.indexOf(hn)<0;}).sort(function(a,b){return a.localeCompare(b);});
-  list.innerHTML=heroes.map(item).join('')+(others.length?'<div class="hm-sec" id="hmOthers">Другие герои</div>'+others.map(item).join(''):'')+'<div class="hm-empty hm-hide" id="hmEmpty">Ничего не найдено</div>';
-  const si=document.getElementById('heroSearch');if(si)si.value='';list.scrollTop=0;document.getElementById('heroModal').classList.add('open');_fbSetPicking(pi,true);};
+  list.innerHTML=heroes.map(item).join('')+(others.length?'<button type="button" class="hm-sec hm-tog" id="hmOthers" onclick="window.toggleOthers()" aria-expanded="false"><i class="ti ti-chevron-right"></i><span>Другие герои</span><b>'+others.length+'</b></button>'+others.map(item).join(''):'')+'<div class="hm-empty hm-hide" id="hmEmpty">Ничего не найдено</div>';
+  const si=document.getElementById('heroSearch');if(si)si.value='';_othersOpen=false;window.heroSearch('');list.scrollTop=0;document.getElementById('heroModal').classList.add('open');_fbSetPicking(pi,true);};
 document.addEventListener('click',function(e){const btn=e.target.closest('.hero-item');if(btn){_setPending(btn.dataset.hero);}});
 document.getElementById('heroModal').addEventListener('click',function(e){if(!document.getElementById('heroModalBox').contains(e.target))closeHeroModal();});
 window.randomAllHeroes=function(){
