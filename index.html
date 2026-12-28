@@ -1180,11 +1180,14 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
     </div>
   </div>
 </div>
-<div id="versionBar"><span id="versionLabel">v1.8</span><button id="changelogBtn" onclick="document.getElementById('changelogModal').classList.add('open')">changelog</button></div>
+<div id="versionBar"><span id="versionLabel">v1.8.1</span><button id="changelogBtn" onclick="document.getElementById('changelogModal').classList.add('open')">changelog</button></div>
 <div id="changelogModal" class="modal-veil" onclick="if(event.target===this)this.classList.remove('open')">
   <div id="changelogBox" class="frame-box">
     <h2>Changelog</h2>
     <div class="cl-list">
+    <div class="cl-version"><div class="cl-version-title">v1.8.1</div><ul>
+      <li>«А вы знали?»: каждый видит советы только по своему герою и предметам, без советов по героям остальных</li>
+    </ul></div>
     <div class="cl-version"><div class="cl-version-title">v1.8</div><ul>
       <li>«А вы знали?»: все советы переписаны заново с английских описаний Valve (патч 7.42a) — понятнее, и их стало больше: 692 вместо 531</li>
       <li>Советы можно листать и назад: стрелка ‹</li>
@@ -1754,16 +1757,17 @@ function _showHeaderWish(){
 }
 // ---- «А вы знали?» tips (v1.7) in place of the wish phrase. tips.json = {h:{heroSlug:[{i,n,t}]}, it:[{i,n,t}]}, written
 // from Valve's official ability / item notes of the current patch (i = icon key, n = ability / item name, t = html text).
-// After a roll the card shows an item tip; a hero pick (anyone's) switches it to that hero; › steps through the picked
-// heroes' tips, then items. It never changes on its own.
+// After a roll the card shows an item tip; a hero pick switches it to that hero; › steps through the hero's tips, then
+// items. In a room everyone sees only their OWN hero's tips; without a room (one screen for all) every picked hero's.
 let _tips=null,_tipsLoading=false,_tipFocus=null,_tipSeq=[],_tipPos=0,_tipItemPos=-1,_tipHist=[],_tipHi=-1;
 function _tipsLoad(cb){if(_tips){cb();return;}if(_tipsLoading){setTimeout(function(){_tipsLoad(cb);},200);return;}_tipsLoading=true;
   fetch('tips.json').then(function(r){return r.json();}).then(function(d){_tips=d||{h:{},it:[]};_tipsLoading=false;cb();})
     .catch(function(){_tips={h:{},it:[]};_tipsLoading=false;cb();});}
 function _tipIcon(t,isItem){return 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/'+(isItem?'items/':'abilities/')+t.i+'.png';}
-// the order › walks: the focused hero's tips, the other picked heroes' tips, then one item tip at a time
+function _tipOwn(pi){return !_room||_myPlayerIdx<0||pi===_myPlayerIdx;}
+// the order › walks: the focused hero's tips, the other picked heroes' (no room only), then one item tip at a time
 function _tipBuild(){const seq=[],seen={},add=function(h){if(!h)return;const sl=heroSlug(h);if(seen[sl])return;seen[sl]=1;((_tips.h||{})[sl]||[]).forEach(function(t){seq.push({t:t,h:h});});};
-  add(_tipFocus);Object.keys(heroSelections).forEach(function(k){add(heroSelections[k]);});
+  add(_tipFocus);Object.keys(heroSelections).forEach(function(k){if(_tipOwn(+k))add(heroSelections[k]);});
   _tipSeq=seq;_tipPos=0;}
 function _tipItem(){const it=(_tips&&_tips.it)||[];if(!it.length)return null;if(_tipItemPos<0)_tipItemPos=Math.floor(Math.random()*it.length);else _tipItemPos=(_tipItemPos+1)%it.length;return {t:it[_tipItemPos],h:null};}
 // show a NEW card (pushed onto the history); _tipDraw only draws
@@ -1791,8 +1795,8 @@ window.addEventListener('resize',_hdrRefit);if(document.fonts&&document.fonts.re
 function showWish(hero){
   if(!document.getElementById('wishText'))return;
   _tipsLoad(function(){
-    if(hero!==undefined&&hero!==null&&typeof hero==='string'&&ALL_HEROES[hero])_tipFocus=hero;else _tipFocus=null;
-    _tipBuild();_tipRender(_tipSeq.length&&_tipFocus?_tipSeq[0]:(_tipSeq.length&&!_tipFocus&&Object.keys(heroSelections).length?_tipSeq[0]:_tipItem()));
+    if(hero!==undefined&&hero!==null&&typeof hero==='string'&&ALL_HEROES[hero]&&Object.keys(heroSelections).some(function(k){return heroSelections[k]===hero&&_tipOwn(+k);}))_tipFocus=hero;else _tipFocus=null;
+    _tipBuild();_tipRender(_tipSeq.length&&_tipFocus?_tipSeq[0]:(_tipSeq.length?_tipSeq[0]:_tipItem()));
     _showHeaderWish();_updateTeamWr();_updateTeamCC();});
 }
 window.tipPrev=function(ev){if(ev)ev.stopPropagation();if(_tipHi>0){_tipHi--;_tipDraw(_tipHist[_tipHi],-1);}};
@@ -1808,7 +1812,7 @@ let _offlinePresentData={};
 function _fbInit(){if(_fbApp)return;try{_fbApp=firebase.initializeApp(firebaseConfig);_fbDb=firebase.database();}catch(e){console.error('Firebase init failed',e);}_buildCheck();}
 // ---- force update: every build raises rooms/scorpions/minBuild to its own number; an older build sees a higher number
 // and is walled off (the site reloads past the cache, the APK downloads the new APK) ----
-const APP_BUILD=18,APK_URL='https://xariorhx.github.io/AnScorpions/Scorpions.apk';
+const APP_BUILD=19,APK_URL='https://xariorhx.github.io/AnScorpions/Scorpions.apk';
 let _buildOn=false;
 function _buildCheck(){if(_buildOn||!_fbDb)return;_buildOn=true;const ref=_fbDb.ref('rooms/scorpions/minBuild');
   ref.transaction(function(v){return (+v||0)<APP_BUILD?APP_BUILD:undefined;});
@@ -2354,7 +2358,10 @@ function updateHeroSelected(pi,hero,isRandom,silent){
   _setCardHeroArt(pi,hero,isRandom);
   if(hero&&!silent){el.classList.remove('stamp');void el.offsetWidth;el.classList.add('stamp');playStamp();FX.heroPick(pi,!!isRandom);}
   // a fresh pick turns the header's tip card to that hero (only once the card is up, i.e. after the reveal)
-  if(hero&&!silent){const hz=document.getElementById('headerZone');if(hz&&hz.classList.contains('wish-on'))showWish(hero);}
+  // in a room only the player's own hero counts, also when it arrives silently (reload, undo); un-picking it drops its tips
+  if(_tipOwn(pi)){const hz=document.getElementById('headerZone'),on=hz&&hz.classList.contains('wish-on'),mine=!!_room&&_myPlayerIdx>=0;
+    if(hero&&on&&(!silent||(mine&&!(_tipSeq.length&&_tipSeq[0].h===hero))))showWish(hero);
+    else if(!hero&&mine&&_tipSeq.length){_tipSeq=[];_tipHist=[];_tipHi=-1;if(on)showWish();}}
   _updateTeamWr();_updateTeamCC();
 }
 window.selectHero=function(pi,hero,isRandom){if(hero){heroSelections[pi]=hero;heroRandomFlags[pi]=!!isRandom;updateHeroSelected(pi,hero,!!isRandom);if(!_suppressPickSound){if(isRandom)_announce('random',{then:function(){_playHeroPickSound(hero);}});else _playHeroPickSound(hero);}if(_room&&_roomRef)_roomRef.child('heroData/'+pi).set({h:hero,r:!!isRandom});}else{delete heroSelections[pi];delete heroRandomFlags[pi];updateHeroSelected(pi,null,false);if(_room&&_roomRef)_roomRef.child('heroData/'+pi).remove();}_statsOpenSync();};
