@@ -974,7 +974,7 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
   :root{--bar-h:64px;--row-h:72px;}
   /* rows take up to 76px wherever they fit; a tall phone lets them grow to 84px while still keeping ~80px free under
      them for the achievement toast (which must not sit on the action bar) */
-  @supports (height:100dvh){:root{--row-h:clamp(62px,max(min(76px,calc((100dvh - 300px) / 5)),calc((100dvh - 380px) / 5)),84px);}}
+  @supports (height:100dvh){:root{--row-h:clamp(62px,max(min(76px,calc((100dvh - 300px - var(--hdr-x,0px)) / 5)),calc((100dvh - 380px - var(--hdr-x,0px)) / 5)),84px);}}
   body{min-height:100vh;min-height:100dvh;}
   .outer{
     --th:calc(var(--row-h) - 16px);
@@ -986,7 +986,8 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
   }
   .outer > *{grid-column:1 / -1;}
   /* header row: medallion + title; the wish fades in over the same 52px box (no height jump) */
-  #headerZone{grid-row:1;height:100px;margin:0;}
+  /* --hdr-x (_hdrSpace): room mode, the header grows by the part the top-right buttons take, the tip sits below them */
+  #headerZone{grid-row:1;height:calc(100px + var(--hdr-x,0px));margin:0;}
   #logoArea{flex-direction:column;align-items:center;justify-content:center;gap:8px;height:100%;}
   #logo{width:60px;height:60px;padding:2px;box-shadow:0 0 0 1px #000,0 0 16px rgba(179,36,42,.45),0 4px 10px rgba(0,0,0,.7);}
   #logo::after{inset:2px;}
@@ -1006,7 +1007,7 @@ button.tk.tk-ask{background:linear-gradient(180deg,#ffd0c4,#e2493d 60%,#9e2a22);
      edge and the WR line, so they go (fx.js skips its light runs along hidden hairlines) */
   body:has(#topBtns:not([style*="none"])) .wish.wish-xlong::before,body:has(#topBtns:not([style*="none"])) .wish.wish-xlong::after{display:none;}
   /* room mode: the top-right cluster sits in the header row; the title / wish keep clear of it */
-  body:has(#topBtns:not([style*="none"])) #wishArea{top:52px;}
+  #wishArea{top:var(--hdr-x,0px);}
   #topBtns{top:20px;right:8px;gap:4px;}
   #connStatus{height:32px;padding:0 7px;gap:5px;font-size:10px;letter-spacing:.1em;}
   #connDot{width:7px;height:7px;}
@@ -1769,11 +1770,18 @@ function _tipDraw(x,dir){const el=document.getElementById('wishText');if(!el)ret
     '<div class="tip-body"><div class="tip-eb">А вы знали? <span>· '+(isItem?'Предмет':_esc(x.h))+' · '+_esc(t.n)+'</span></div><div class="tip-tx">'+t.t+'</div></div>'+
     '<button class="tip-nav tip-next" onclick="window.tipNext(event)" title="Следующий совет" aria-label="Следующий совет"><i class="ti ti-chevron-right"></i></button></div>';
   _tipFit(el);}
-// keep the card inside the header box (phone: 100px; a big system font in the APK scales the text): drop lines until it fits
-function _tipFit(el){const hz=document.getElementById('headerZone'),tip=el.querySelector('.tip'),tx=el.querySelector('.tip-tx');if(!hz||!tip||!tx)return;
-  const H=hz.clientHeight;let fs=parseFloat(getComputedStyle(tx).fontSize),min=fs*.8;
+// phone, room mode: how far the fixed top-right buttons reach into the header (the APK shifts the page down by the status bar)
+function _hdrSpace(){const tb=document.getElementById('topBtns'),hz=document.getElementById('headerZone'),rt=document.documentElement;if(!tb||!hz)return;
+  let x=0;if(window.matchMedia('(max-width:600px)').matches&&tb.offsetHeight){x=Math.max(0,Math.ceil(tb.getBoundingClientRect().bottom+6-(hz.getBoundingClientRect().top+window.scrollY)));}
+  rt.style.setProperty('--hdr-x',x+'px');}
+// keep the card inside its box (a big system font in the APK scales the text): shrink the text a little, then drop lines
+function _tipFit(el){_hdrSpace();const box=document.getElementById('wishArea'),tip=el.querySelector('.tip'),tx=el.querySelector('.tip-tx');if(!box||!tip||!tx)return;
+  tx.removeAttribute('style');
+  const H=box.clientHeight;let fs=parseFloat(getComputedStyle(tx).fontSize),min=fs*.8;
   while(tip.offsetHeight>H&&fs>min){fs-=.5;tx.style.fontSize=fs+'px';}
   for(let n=3;n>=1&&tip.offsetHeight>H;n--){tx.style.display='-webkit-box';tx.style.webkitBoxOrient='vertical';tx.style.overflow='hidden';tx.style.webkitLineClamp=String(n);}}
+function _hdrRefit(){_hdrSpace();const el=document.getElementById('wishText');if(el)_tipFit(el);}
+window.addEventListener('resize',_hdrRefit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(_hdrRefit);
 // hero = show this hero's tips (a pick); undefined = after a roll: an item tip (or the picked heroes', e.g. on reload)
 function showWish(hero){
   if(!document.getElementById('wishText'))return;
@@ -1941,7 +1949,7 @@ function fbHost(){
   _roomRef.update({started:true});
   document.getElementById('roomModal').style.display='none';
   const rsb=document.getElementById('resetAllBtn');if(rsb)rsb.style.display='';
-  const tb=document.getElementById('topBtns');if(tb)tb.style.display='flex';
+  const tb=document.getElementById('topBtns');if(tb)tb.style.display='flex';_hdrSpace();
   fbListen();
   _roomRef.child('lastRoll').once('value',function(snap){restoreRoll(snap.val());});
 }
@@ -1950,7 +1958,7 @@ function fbJoin(){
   _room='scorpions';_isHost=false;
   _roomRef=_fbDb.ref('rooms/scorpions');
   document.getElementById('roomModal').style.display='none';
-  const tb2=document.getElementById('topBtns');if(tb2)tb2.style.display='flex';
+  const tb2=document.getElementById('topBtns');if(tb2)tb2.style.display='flex';_hdrSpace();
   const rb=document.getElementById('rollBtn'),ub=document.getElementById('undoBtn');
   const rhb=document.getElementById('randomHeroesBtn');const rsb=document.getElementById('resetAllBtn');if(rb)rb.style.display='none';if(ub)ub.style.display='none';if(rhb)rhb.style.display='none';if(rsb)rsb.style.display='none';
   document.querySelectorAll('.toggle').forEach(function(b){b.disabled=true;});
